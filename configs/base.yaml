@@ -1,0 +1,13 @@
+experiment:
+  seed: 42
+  device: cpu
+  deterministic: true
+  output_dir: runs
+forecast:
+  lookback_hours: 48
+  horizon_hours: 1
+controller:
+  history_window: 32
+  update_steps: 3
+  decision_cadence: 24
+  counterfactual_horizon: 24

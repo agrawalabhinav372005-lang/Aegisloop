@@ -1,0 +1,4 @@
+# Omitted settings use the same defaults as configs/base.yaml.
+experiment:
+  seed: 7
+  output_dir: runs/smoke

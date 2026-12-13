@@ -1,0 +1,3 @@
+# Install a platform-appropriate CPU torch wheel first, per docs/DEPENDENCIES.md.
+# Keep all direct dependency ranges in pyproject.toml.
+-e .[dev]
