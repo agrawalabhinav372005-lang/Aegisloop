@@ -5,6 +5,7 @@ Python 3.12 is required. `pyproject.toml` declares dependency ranges for the pac
 | Dependency | Role |
 | --- | --- |
 | NumPy | Numeric arrays and global random seeding. |
+| Matplotlib | Expert-fit EDA figures rendered headlessly. |
 | PyYAML | Safe parsing of YAML configuration. |
 | PyTorch | CPU random sampling and deterministic algorithm control now, expert and controller training in later phases. |
 | scikit-learn | Planned Ridge expert and preprocessing. The smoke run records its installed version. |

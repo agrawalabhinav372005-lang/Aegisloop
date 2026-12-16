@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import logging
+import lzma
 import os
 import platform
 import re
@@ -40,7 +41,16 @@ def _copy(source: BinaryIO, target: BinaryIO | None, limit: int) -> tuple[int, s
     """Hash a bounded stream, optionally copying its exact bytes."""
     digest = hashlib.sha256()
     size = 0
-    while block := source.read(CHUNK):
+    while True:
+        try:
+            block = source.read(CHUNK)
+        except OSError as exc:
+            # The BZIP2 decoder reports corrupt streams as OSError without an errno.
+            if isinstance(source, zipfile.ZipExtFile) and exc.errno is None:
+                raise ValueError(f"invalid ZIP: {exc}") from exc
+            raise
+        if not block:
+            break
         size += len(block)
         if size > limit:
             raise ValueError("file exceeds acquisition size limit")
@@ -89,7 +99,7 @@ def _download(path: Path, settings: DataConfig, logger: logging.Logger) -> str:
             exc.close()
             if exc.code not in (408, 429, 500, 502, 503, 504):
                 raise
-            wait = exc.headers.get("Retry-After", "")
+            wait = exc.headers.get("Retry-After", "") if exc.headers is not None else ""
             if wait.isdecimal():
                 delay = min(int(wait), 30)
             error = str(exc)
@@ -134,7 +144,7 @@ def _extract(archive: Path, destination: Path) -> tuple[list[dict], dict]:
         stored = fingerprint(destination, PAYLOAD_LIMIT)
         if stored["sha256"] != digest:
             raise ValueError("extracted payload differs from ZIP member")
-    except (zipfile.BadZipFile, EOFError, zlib.error, NotImplementedError) as exc:
+    except (zipfile.BadZipFile, EOFError, zlib.error, lzma.LZMAError, NotImplementedError) as exc:
         raise ValueError(f"invalid ZIP: {exc}") from exc
     return entries, stored
 

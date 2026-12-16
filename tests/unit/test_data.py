@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import struct
+import urllib.error
 import zipfile
 from pathlib import Path
 
@@ -100,6 +101,55 @@ class Response(io.BytesIO):
 
     def geturl(self):
         return data.URL
+
+
+@pytest.mark.parametrize("compression", [zipfile.ZIP_LZMA, zipfile.ZIP_BZIP2], ids=["lzma", "bzip2"])
+def test_corrupt_compressed_member_is_logged(archive, tmp_path, monkeypatch, capsys, compression):
+    with zipfile.ZipFile(archive, "w", compression=compression) as zipped:
+        zipped.writestr(data.PAYLOAD, b"test payload" * 100)
+    raw = bytearray(archive.read_bytes())
+    name_size, extra = struct.unpack_from("<HH", raw, 26)
+    data_offset = 30 + name_size + extra
+    # LZMA has four prefix bytes before its filter properties. BZIP2 starts with magic.
+    raw[data_offset + (4 if compression == zipfile.ZIP_LZMA else 0)] = 0xFF
+    archive.write_bytes(raw)
+
+    monkeypatch.chdir(tmp_path)
+    assert main(["data", "acquire", "--archive", str(archive)]) == 1
+    captured = capsys.readouterr()
+    assert "invalid ZIP" in captured.err
+    log, = Path("runs").glob("data-acquire-*/events.jsonl")
+    assert log.read_text(encoding="utf-8") == captured.out
+    events = [json.loads(line) for line in captured.out.splitlines()]
+    assert [event["event"] for event in events] == ["data_started", "data_failed"]
+    assert "invalid ZIP" in events[-1]["error"]
+    assert list(Path("data/raw").iterdir()) == []
+
+
+@pytest.mark.parametrize("recover", [True, False], ids=["recovers", "exhausts"])
+def test_retry_http_error_without_headers(archive, settings, monkeypatch, caplog, recover):
+    raw = archive.read_bytes()
+    attempts = []
+    sleeps = []
+
+    def open_response(*args, **kwargs):
+        attempts.append(1)
+        if recover and len(attempts) == 2:
+            return Response(raw, len(raw))
+        raise urllib.error.HTTPError(data.URL, 503, "Unavailable", None, None)
+
+    monkeypatch.setattr(data.urllib.request, "urlopen", open_response)
+    monkeypatch.setattr(data.time, "sleep", sleeps.append)
+    if recover:
+        assert data.verify(data.acquire(settings))["method"] == "download"
+    else:
+        with pytest.raises(OSError, match="download failed.*503"):
+            data.acquire(settings)
+        assert list(Path(settings.raw_dir).iterdir()) == []
+    assert len(attempts) == settings.max_attempts
+    assert sleeps == [1]
+    assert [record.details["attempt"] for record in caplog.records
+            if record.message == "download_failed"] == ([1] if recover else [1, 2])
 
 
 def test_release_reference_rejects_different_valid_zip(archive, settings, monkeypatch):

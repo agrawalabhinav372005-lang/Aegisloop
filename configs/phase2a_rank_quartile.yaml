@@ -1,0 +1,9 @@
+# Archived comparison using the original eligibility and rank rule.
+preparation:
+  output_dir: data/processed
+  min_coverage_pct: 95
+  max_activation_days: 30
+  min_std_kw: 0.001
+  min_cv: 0.001
+  min_lag_pairs: 48
+  selection_strategy: rank_quartile

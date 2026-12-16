@@ -15,3 +15,11 @@ data:
   raw_dir: data/raw
   timeout_seconds: 30
   max_attempts: 3
+preparation:
+  output_dir: data/processed
+  min_coverage_pct: 95
+  max_activation_days: 30
+  min_std_kw: 0.001
+  min_cv: 0.001
+  min_lag_pairs: 48
+  selection_strategy: stratified

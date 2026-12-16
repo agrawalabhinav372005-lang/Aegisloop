@@ -91,6 +91,19 @@ Expose these as configuration values.
   requirements.
 - Do not commit or push changes without user approval.
 
+## Repository writing and documentation style
+
+AegisLoop is an individual academic ML research project.
+
+- Use concise, natural and technically precise writing.
+- Use first-person singular in the README, research motivation and experiment reflections where appropriate.
+- Use neutral technical language for API documentation, mathematical definitions and source code comments.
+- Explain actual research decisions. Avoid promotional language, unnecessary AI-tool branding, conversation transcripts, repetitive summaries and boilerplate.
+- Describe only work that was performed. Never fabricate authorship, experimental evidence, citations, timestamps or commit history.
+- Preserve required attribution and AI-use disclosures.
+- Keep code readable enough for the project owner to understand, modify and explain independently. Prefer scientifically meaningful implementations over unnecessary software abstractions.
+- Use concise Git commit messages that describe actual changes. Never commit or push without approval.
+
 ## End-of-phase deliverables
 
 Update docs/PROGRESS.md, docs/DECISIONS.md and

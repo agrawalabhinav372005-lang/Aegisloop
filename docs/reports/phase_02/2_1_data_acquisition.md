@@ -34,9 +34,24 @@ To import a ZIP obtained from UCI, use this alternative acquisition command. The
 
 Both commands emit structured events including the manifest path on success. Relative paths use the current working directory. Files live under `data/raw/uci-electricity-321/`, including `manifest.json`. The default paths for raw data, staging, and run logs are already Git-ignored.
 
-Acquisition copies bytes in 1 MiB chunks, with up to three HTTP attempts and a 30-second socket timeout per attempt by default. Transient transfer failures restart in a partial file. Allowed ZIP entries and expanded sizes are checked before extraction to a fixed filename. The extracted bytes are hashed again from disk. The completed directory becomes visible through a same-volume rename. Repeat acquisition and offline verification rehash the stored artifacts against both the manifest and the packaged reference. The original manifest survives repeat runs.
+Acquisition copies bytes in 1 MiB chunks and makes up to three HTTP attempts by default. The default 30-second socket timeout applies to blocking network operations such as connecting or waiting for more data. Transfers that keep making progress can take longer than 30 seconds. Transient transfer failures restart in a partial file. Allowed ZIP entries and expanded sizes are checked before extraction to a fixed filename. The extracted bytes are hashed again from disk. The completed directory becomes visible through a same-volume rename. Repeat acquisition and offline verification rehash the stored artifacts against both the manifest and the packaged reference. The original manifest survives repeat runs.
 
 ## Tests and execution evidence
+
+### Audit follow-up on 17 December 2026 IST
+
+Four new regression cases exposed the missing ZIP error context for BZIP2, an uncaught LZMA exception, and premature failure on headerless HTTP 503 responses in both recovery and retry-exhaustion scenarios. The fixes in `src/aegisloop/data.py` make corrupt members fail with exit status `1`, log `data_failed`, and leave no published output. `tests/unit/test_data.py` also checks attempt counts and backoff with fake HTTP responses.
+
+The full suite passed **55 tests in 44.61 seconds** on Windows with Python 3.12.10 and pytest 9.2.0. The preserved UCI ZIP and text passed offline verification against the pinned SHA-256 references. Run `data-verify-20261216T184519Z-a296bdb5975543fb8f60c14344ea56bf` returned `0` and logged `data_verified`. The commands below reproduce these checks. Transcripts are in `runs/phase21-audit/before.txt`, `runs/phase21-audit/pytest.txt`, and `runs/phase21-audit/verify.txt`.
+
+~~~powershell
+& .\.venv\Scripts\python.exe -m pytest
+& .\.venv\Scripts\python.exe -m aegisloop data verify --config configs/base.yaml
+~~~
+
+The follow-up also updated architecture and CLI documentation, the phase progress and experiment log, and the decisions and learning notes. [Deferred engineering improvements](../../DECISIONS.md)
+
+### Original acquisition verification
 
 ~~~powershell
 & .\.venv\Scripts\python.exe -m pytest tests/unit/test_data.py

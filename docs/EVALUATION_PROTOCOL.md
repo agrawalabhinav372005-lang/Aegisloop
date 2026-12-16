@@ -1,9 +1,17 @@
 # Evaluation protocol
 
-This protocol governs later forecasting and controller phases. Phase 1 checks research infrastructure using seeded CPU draws.
+This protocol governs forecasting and controller evaluation. Phase 2A fixes chronological boundaries on the nominal hour-ending grid before cleaning. The first 50% is expert development, followed by 10% gate development, 15% controller training, 10% policy validation and 15% final test. The expert block is divided in chronological order into 70% fitting, 15% hyperparameter validation and 15% probabilistic calibration. Cumulative cut indices round down. [Exact split timestamps](reports/phase_02/2A_dataset_preparation.md)
+
+Client eligibility and selection use the expert-fitting sub-block. The default strategy selects one eligible client from each seasonality or intermittency stratum. The original rank-quartile strategy is available through `configs/phase2a_rank_quartile.yaml`. Preserve unavailable hour labels and their reasons when consuming the development artifact. For final evaluation, freeze the selected client order and use the published `activation_state.json` with the final block and the explicit opt-in to `load_final_hours`. The loader checks the state dimensions, client order, and development cutoff when loading the artifact.
+
+Phase 2B.1 validates the prepared split manifest and creates windows for development targets. Each window uses one client's completed observations, with exact hourly spacing. Inputs may come from the preceding partition. Exploratory figures and statistics use expert fit exclusively. [Window eligibility and counts](reports/phase_02/2B_1_windows_and_eda.md)
 
 1. Sort by timestamp and reserve chronological partitions for model fitting, controller development, policy selection, and final testing. Fit scalers on the training partition. Keep the final test set out of policy design and tuning.
 2. At time \(t\), use observations through \(t\) to issue and save the one-hour-ahead mixture forecast for \(t+1\). Once the target arrives, score the saved forecast and record the completed observation. At a scheduled decision point, any adaptation affects forecasts issued after the decision.
 3. Fork each eligible counterfactual from identical state, including relevant optimizer state, random state, history, and remaining budget. Apply each feasible action and compare the next 24 observations by default. Skip decision points whose label horizon would cross the permitted chronological partition boundary.
 4. Compare learned, fixed, scheduled, and error-triggered policies on the same observations with the same budget caps. Report realized update counts and optimization steps alongside forecast scores. Establish budget accounting and the definition of a harmful update before evaluating the final test set.
 5. Report exact Gaussian-mixture CRPS as the primary metric. Also report MAE, RMSE, mixture NLL, interval coverage and width, update cost, and harmful-update rates. Preserve issued predictions and record seeds, package versions, policy settings, and data identifiers. Record negative and failed runs.
+
+## Model-ready development inputs
+
+Each client's frozen mean and population SD use the valid, unique expert-fit hourly grid. All development inputs and targets use that client's scaler. The gate receives seven features of the completed 48-hour history at issue time. Any Phase 4 feature scaler must be fit solely on authorized gate-training rows. Physical-unit evaluation can use the saved raw targets and client-specific inverse transforms. [Phase 2B.2 artifact contract](reports/phase_02/2B_2_model_ready_dataset.md)

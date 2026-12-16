@@ -42,11 +42,23 @@ class DataConfig:
 
 
 @dataclass(frozen=True)
+class PreparationConfig:
+    output_dir: str = "data/processed"
+    min_coverage_pct: int = 95
+    max_activation_days: int = 30
+    min_std_kw: float = 0.001
+    min_cv: float = 0.001
+    min_lag_pairs: int = 48
+    selection_strategy: str = "stratified"
+
+
+@dataclass(frozen=True)
 class Config:
     experiment: ExperimentConfig = ExperimentConfig()
     forecast: ForecastConfig = ForecastConfig()
     controller: ControllerConfig = ControllerConfig()
     data: DataConfig = DataConfig()
+    preparation: PreparationConfig = PreparationConfig()
 
 
 class _ConfigLoader(yaml.SafeLoader):
@@ -121,4 +133,15 @@ def load_config(path: Path | str | None = None) -> Config:
         raise ConfigError("data.raw_dir must be a non-blank path")
     if data.max_attempts > 10:
         raise ConfigError("data.max_attempts must be at most 10")
-    return Config(experiment, forecast, controller, data)
+    preparation = PreparationConfig(**_section(root, "preparation", sections["preparation"]))
+    if not preparation.output_dir.strip() or "\0" in preparation.output_dir:
+        raise ConfigError("preparation.output_dir must be a non-blank path")
+    if preparation.min_coverage_pct > 100:
+        raise ConfigError("preparation.min_coverage_pct must be at most 100")
+    if not all(0 < value < float("inf") for value in (preparation.min_std_kw, preparation.min_cv)):
+        raise ConfigError("preparation variability thresholds must be finite and positive")
+    if preparation.min_lag_pairs < 2:
+        raise ConfigError("preparation.min_lag_pairs must be at least 2")
+    if preparation.selection_strategy not in ("stratified", "rank_quartile"):
+        raise ConfigError("preparation.selection_strategy must be stratified or rank_quartile")
+    return Config(experiment, forecast, controller, data, preparation)

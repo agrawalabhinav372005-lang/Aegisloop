@@ -1,6 +1,20 @@
 # Progress
 
+## Phase 2B.2 complete
+
+Generated and independently verified 116,980 normalized development samples and seven causal gate features per sample. Each of the four scalers used 12,197 distinct valid expert-fit hours. All 81 tests passed. [Scaler parameters, array dimensions, fingerprints and reproduction](reports/phase_02/2B_2_model_ready_dataset.md)
+
+## Phase 2B.1 complete
+
+Explored the four revised Phase 2A clients using expert-fit hours only. Generated nine figures and 116,980 supervised development samples with 48 raw hourly lags. Independently checked the saved arrays against the development CSV. All 76 tests passed. [Phase 2B.1 report and artifacts](reports/phase_02/2B_1_windows_and_eda.md)
+
+## Phase 2A complete
+
+The scientific audit revision selected MT_313, MT_306, MT_161 and MT_131 from the same 158 eligible expert-fit profiles. It published a separate versioned development dataset and its end-of-development activation state. The original rank-quartile cohort remains available for comparison. All 69 tests passed. [Results and verification](reports/phase_02/2A_dataset_preparation.md)
+
 ## Phase 2.1 complete
+
+Independent review accepted the checkpoint. The 17 December 2026 IST follow-up fixed corrupt LZMA and BZIP2 error reporting and retries for HTTP errors without headers. The full suite passed 55 tests, and the preserved dataset passed offline verification. [Audit regression and verification evidence](reports/phase_02/2_1_data_acquisition.md)
 
 Acquired and verified UCI dataset 321, preserving the original ZIP and extracted text with a local provenance manifest. The new `data acquire` and `data verify` commands support network acquisition, local ZIP import, and offline checks against separate SHA-256 fingerprints. The four-record inspection identified 371 fields, semicolons, and decimal commas. The targeted suite passed 14 tests and the full suite passed 51. [File inventory, reproduction commands, observed properties and limitations](reports/phase_02/2_1_data_acquisition.md)
 
