@@ -8,16 +8,17 @@ Reusable Python code lives in `src/aegisloop`. Editable installation registers t
 | `reproducibility` | Seed Python, NumPy's global generator, and PyTorch. Set PyTorch's deterministic algorithm mode. |
 | `run_logging` | Create unique run directories and route structured events to stdout and a JSON Lines file. |
 | `smoke` | Check repeated CPU random draws and save run metadata. |
+| `data` | Acquire and verify UCI dataset 321, preserve the original ZIP and text, and write a provenance manifest. |
 | `cli` and `__main__` | Provide the same argparse interface through the console script and Python module. |
 
 ## CLI conventions
 
 Use `aegisloop <command> [options]` or `python -m aegisloop <command> [options]`. Use `--help` on the top-level CLI or a subcommand. Put a command's configuration option after its name, as in `aegisloop smoke --config configs/smoke.yaml`. Relative paths are resolved from the working directory.
 
-| Command | Purpose | Phase 1 status |
+| Command | Purpose | Status |
 | --- | --- | --- |
 | `smoke` | Validate settings, check CPU seeding, and write run artifacts. | Available |
-| `data` | Prepare and audit chronological data. | Reserved |
+| `data acquire`, `data verify` | Acquire or verify original UCI files. Supply `--archive PATH` to acquire from a local ZIP. | Available |
 | `train-experts` | Fit probabilistic forecasting experts. | Reserved |
 | `train-gate` | Fit the mixture gate. | Reserved |
 | `backtest` | Replay forecasts and policy decisions in chronological order. | Reserved |

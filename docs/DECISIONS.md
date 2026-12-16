@@ -1,5 +1,11 @@
 # Decisions
 
+## Phase 2.1 raw-data identity
+
+Pin the compressed and uncompressed SHA-256 values separately in a package resource. A repackaged ZIP can have identical text and a different archive digest. Treat any change as a different source artifact requiring review. The reference represents a measurement by this project. Source attribution and license come from UCI.
+
+Stage acquisition on the destination volume, validate all accepted ZIP members, and publish the directory in a single rename. Each rerun checks both stored files against the reference and original manifest. Manual imports record browser origin when available and otherwise leave the actual download URL unknown. See the [checkpoint report](reports/phase_02/2_1_data_acquisition.md).
+
 ## Phase 1 foundation
 
 | Decision | Reason | Limit or failure mode |

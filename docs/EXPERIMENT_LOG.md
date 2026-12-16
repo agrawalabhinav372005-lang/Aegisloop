@@ -1,5 +1,9 @@
 # Experiment log
 
+## Phase 2.1 verification on 2026-12-14 IST
+
+The UCI dataset acquisition, offline verification and repeat acquisition succeeded. The targeted suite passed 14 tests and the complete suite passed 51. [Run identifiers, transcripts, byte counts and SHA-256 values](reports/phase_02/2_1_data_acquisition.md)
+
 ## Phase 1 verification on 2026-12-12 IST
 
 Used Windows with Python `3.12.10`, AegisLoop `0.1.0`, NumPy `2.5.5`, PyYAML `6.0.4`, scikit-learn `1.10.0`, PyTorch `2.15.0+cpu`, pytest `9.2.0`, and setuptools `78.1.0`. The shell sandbox could not access the base Python executable referenced by `.venv`. Running the existing environment with that access enabled allowed installation and verification.

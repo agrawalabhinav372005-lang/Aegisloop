@@ -1,6 +1,12 @@
 # Data sources
 
-Phase 1 uses three pseudorandom samples to verify the runtime. Data source selection is deferred to the data phase.
+## ElectricityLoadDiagrams20112014
+
+Trindade, A. (2015). *ElectricityLoadDiagrams20112014*. UCI Machine Learning Repository, dataset 321. License CC BY 4.0. [Dataset record](https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014) · [DOI](https://doi.org/10.24432/C58C86) · [License](https://creativecommons.org/licenses/by/4.0/)
+
+UCI describes 370 client columns measuring kW at quarter-hour intervals on Portuguese time labels. UCI documents special handling of daylight-saving transitions and zeros before some clients began service. These statements describe the source. Local verification covers file identity, ZIP integrity, and the format of the header and first four records.
+
+The acquisition uses the [official ZIP](https://archive.ics.uci.edu/static/public/321/electricityloaddiagrams20112014.zip). The project keeps the ZIP and original extracted text under `data/raw/uci-electricity-321/`. Paths inside the manifest are relative to that directory. See the [checkpoint report](reports/phase_02/2_1_data_acquisition.md) for measured sizes, SHA-256 values, and reproduction commands.
 
 For each future dataset, record the provider, canonical source link, citation, license and redistribution terms, download date, version or checksum, target series, units, timestamp convention, and coverage period. Document duplicate timestamps, missing hours, daylight-saving transitions, any aggregation, and the exact chronological partition boundaries.
 

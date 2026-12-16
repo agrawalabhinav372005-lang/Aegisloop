@@ -1,5 +1,11 @@
 # Learning notes
 
+## Phase 2.1
+
+SHA-256 maps an ordered sequence of bytes to a fixed-length fingerprint. Updating the hash one block at a time gives the same result as hashing all the bytes at once and uses bounded memory. ZIP CRC checks detect damaged members during decompression. The recorded SHA-256 values also let a later researcher check that both files match the project copy.
+
+Review questions: Why can two ZIP files unpack to identical text but have different fingerprints? What does a successful offline verification establish about the bytes? Which claims in the manifest come from UCI and which come from local inspection? [Commands, results and limitations](reports/phase_02/2_1_data_acquisition.md)
+
 ## Phase 1
 
 An editable install makes the code in `src/aegisloop/` importable and creates the `aegisloop` command. When running `aegisloop smoke --config configs/smoke.yaml`, Python reads the YAML overrides, fills in the defaults, and checks the values before creating a run directory.

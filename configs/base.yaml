@@ -11,3 +11,7 @@ controller:
   update_steps: 3
   decision_cadence: 24
   counterfactual_horizon: 24
+data:
+  raw_dir: data/raw
+  timeout_seconds: 30
+  max_attempts: 3

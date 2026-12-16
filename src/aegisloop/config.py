@@ -35,10 +35,18 @@ class ControllerConfig:
 
 
 @dataclass(frozen=True)
+class DataConfig:
+    raw_dir: str = "data/raw"
+    timeout_seconds: int = 30
+    max_attempts: int = 3
+
+
+@dataclass(frozen=True)
 class Config:
     experiment: ExperimentConfig = ExperimentConfig()
     forecast: ForecastConfig = ForecastConfig()
     controller: ControllerConfig = ControllerConfig()
+    data: DataConfig = DataConfig()
 
 
 class _ConfigLoader(yaml.SafeLoader):
@@ -108,4 +116,9 @@ def load_config(path: Path | str | None = None) -> Config:
         raise ConfigError("experiment.device must be cpu")
     if not experiment.output_dir.strip() or "\0" in experiment.output_dir:
         raise ConfigError("experiment.output_dir must be a non-blank path")
-    return Config(experiment, forecast, controller)
+    data = DataConfig(**_section(root, "data", sections["data"]))
+    if not data.raw_dir.strip() or "\0" in data.raw_dir:
+        raise ConfigError("data.raw_dir must be a non-blank path")
+    if data.max_attempts > 10:
+        raise ConfigError("data.max_attempts must be at most 10")
+    return Config(experiment, forecast, controller, data)

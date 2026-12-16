@@ -1,5 +1,9 @@
 # Progress
 
+## Phase 2.1 complete
+
+Acquired and verified UCI dataset 321, preserving the original ZIP and extracted text with a local provenance manifest. The new `data acquire` and `data verify` commands support network acquisition, local ZIP import, and offline checks against separate SHA-256 fingerprints. The four-record inspection identified 371 fields, semicolons, and decimal commas. The targeted suite passed 14 tests and the full suite passed 51. [File inventory, reproduction commands, observed properties and limitations](reports/phase_02/2_1_data_acquisition.md)
+
 ## Phase 1 complete
 
 The initial working tree contained `AGENTS.md` and `.gitignore` alongside ignored local tooling. The Git history had no commits and inspection found no forecasting pilot. The existing Python 3.12 environment was reused for editable installation and verification.
