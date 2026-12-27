@@ -1,33 +1,48 @@
 # Architecture
 
-Reusable Python code lives in `src/aegisloop`. Editable installation registers the package with the environment so it can be imported from any working directory. Unit and integration tests live under `tests`.
+PRIME produces one-hour-ahead probability distributions. AegisLoop manages the sequence of forecasts, observations, scores and decisions. Each client has an independent history and gate.
 
-| Module | Responsibility |
-| --- | --- |
-| `config` | Load YAML overrides into immutable, validated settings. |
-| `reproducibility` | Seed Python, NumPy's global generator, and PyTorch. Set PyTorch's deterministic algorithm mode. |
-| `run_logging` | Create unique run directories and route structured events to stdout and a JSON Lines file. |
-| `smoke` | Check repeated CPU random draws and save run metadata. |
-| `data` | Acquire and verify UCI dataset 321, preserve the original ZIP and text, and write a provenance manifest. |
-| `preprocessing` | Validate chronology, prepare development-only hourly observations and publish split, profile and provenance artifacts. |
-| `cli` and `__main__` | Provide the same argparse interface through the console script and Python module. |
+```mermaid
+sequenceDiagram
+    participant H as Completed history
+    participant P as PRIME
+    participant L as Forecast ledger
+    participant O as Observation source
+    participant A as Policy
+    H->>P: 48 hours ending at t
+    P->>L: Save distribution for t+1 and version v
+    L->>O: Confirm issuance
+    O->>H: Release matching observation
+    H->>L: Score original distribution
+    H->>A: Completed examples only
+    A->>P: Wait or commit a gate update for the next forecast
+```
 
-## CLI conventions
+## Data and model boundaries
 
-Use `aegisloop <command> [options]` or `python -m aegisloop <command> [options]`. Use `--help` on the top-level CLI or a subcommand. Put a command's configuration option after its name, as in `aegisloop smoke --config configs/smoke.yaml`. Relative paths are resolved from the working directory.
-
-| Command | Purpose | Status |
+| Responsibility | Modules | Contract |
 | --- | --- | --- |
-| `smoke` | Validate settings, check CPU seeding, and write run artifacts. | Available |
-| `data acquire`, `data verify` | Acquire or verify original UCI files. Supply `--archive PATH` to acquire from a local ZIP. | Available |
-| `data prepare` | Prepare development data from the locally verified UCI source. | Available |
-| `data windows --prepared-dir PATH` | Generate expert-fit plots and development-only supervised windows from verified Phase 2A artifacts. | Available |
-| `train-experts` | Fit probabilistic forecasting experts. | Reserved |
-| `train-gate` | Fit the mixture gate. | Reserved |
-| `backtest` | Replay forecasts and policy decisions in chronological order. | Reserved |
-| `counterfactuals` | Measure the outcomes of alternative actions from common states. | Reserved |
-| `train-controller` | Fit an action policy on eligible counterfactual labels. | Reserved |
-| `evaluate` | Score registered policies on evaluation data. | Reserved |
-| `report` | Summarize metrics, budgets, and run metadata. | Reserved |
+| Acquisition and preparation | `data`, `preprocessing`, `windows` | Verify the source, preserve gaps and assign windows by target time. |
+| Scaling and features | `model_ready`, `live` | Use frozen client moments and seven features from 48 completed hours. |
+| Experts | `ridge`, `mlp`, `ridge_calibration`, `mlp_calibration` | Return Gaussian means and positive scales in normalized units or kW. |
+| Reference forecasts | `baselines`, `calibration`, `complementarity` | Match persistence, seasonal naive and fixed expert mixtures by timestamp. |
+| Mixture calculations | `gaussian`, `mixture`, `torch_mixture` | Compute moments, log scores and exact CRPS. The PyTorch path differentiates through logits. |
+| Gate | `gate_data`, `gate`, `gate_training` | Fit the feature transform on inner training and select one gate per client. |
+| Verification and scoring | `npz_rows`, `gate_freeze`, `gate_evaluation` | Check provenance and issued distributions before bounded target access. |
+| Replay and adaptation | `replay`, `replay_a0`, `online`, `online_experiment` | Preserve issued predictions, track work and isolate branches. |
 
-Exit status `0` indicates success. Status `1` indicates an execution failure, including failed acquisition, failed dataset verification, or failed smoke checks. Status `2` indicates invalid arguments or configuration, including attempts to run reserved commands. The run's `events.jsonl` records console events. A successful smoke run also writes `metadata.json` with the resolved configuration, package versions, and example draws. A UTC timestamp and a UUID identify each run. The base defaults are available without a config file. A supplied YAML file overrides individual settings without requiring a complete configuration.
+## Forecast and observation state
+
+The replay accepts one event at a time. Each event identifies a client, an origin and a target exactly one hour later. Missing hours, duplicates and mismatched observations raise errors. The issued record contains immutable tuples of features, expert parameters, logits, probabilities and quantiles. It also stores mixture moments, model version and provenance references.
+
+The real A0 runner uses verified, precomputed predictor rows. It flushes the forecast record before releasing its observation. The source can decode the authorized block once, then release individual values. Neither the predictor nor the policy receives the block. The full forecast and score ledgers are separate from the bounded history.
+
+The synthetic live adapter warms up on 48 consecutive hours. After scoring, it drops the oldest hour and appends the observed demand. The next feature vector can then reflect the new value.
+
+## Gate updates
+
+A0 keeps the adaptive state fixed. A1 copies the gate and its Adam optimizer together, recomputes weights over completed examples and takes a fixed number of steps. Only a complete, finite update commits. The gate version increases once and the next forecast uses that state. Rejected candidates leave the previous parameters and moments intact. The budget still counts spent work.
+
+In-memory checkpoints require a healthy completed boundary. They preserve history, context, configuration, counters and model state. Restoration creates independent tensor storage. The current policies are deterministic and stateless. A future stateful policy would need to preserve its own state as well.
+
+[Evaluation protocol](EVALUATION_PROTOCOL.md) · [Run instructions](REPRODUCIBILITY.md)

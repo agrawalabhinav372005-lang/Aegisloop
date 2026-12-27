@@ -1,0 +1,23 @@
+{
+  "phase": "4.3",
+  "freeze": "runs/gate-freeze-20261226T172728Z-7ebbae81863740cba958d4d13448e43f",
+  "freeze_sha256": "e2f8460a54ef7b7ed97bf1aa5130107223d3cf1243a98c28f64bb7b413e3f9da",
+  "partition": "development_validation",
+  "rows": [19573, 20625],
+  "count_per_client": 1052,
+  "clients": ["MT_313", "MT_306", "MT_161", "MT_131"],
+  "expert_order": ["ridge", "mlp"],
+  "methods": ["ridge", "mlp", "uniform", "inner_constant", "phase34_constant", "dynamic", "persistence", "seasonal_naive"],
+  "inner_constant": {"MT_313": 0.63, "MT_306": 0.0, "MT_161": 0.88, "MT_131": 0.39},
+  "phase34_constant": {"MT_313": 0.70, "MT_306": 0.0, "MT_161": 0.98, "MT_131": 0.44},
+  "issuance": "Verify the trained freeze. Use its stored dynamic forecasts. Issue all comparators before opening any targets. Require exact origin and timestamp matches. Naive forecasts use bounded completed histories and frozen calibration scales. Read raw targets only through validation_targets.",
+  "normalization": "Apply the frozen client scaler to y_raw in float64. Use the predictive mean for point errors.",
+  "primary": "Arithmetic mean across clients of the client mean normalized CRPS.",
+  "secondary": ["normalized NLL", "normalized and kW MAE and RMSE", "inclusive central 50% and 90% coverage", "mean interval widths in normalized units and kW", "mean entropy in nats", "expert weight distributions", "maximum weight >= 0.99"],
+  "intervals": "Use exact predictive CDF quantiles at 0.05, 0.25, 0.75 and 0.95. Preserve the frozen dynamic intervals.",
+  "comparison": "Dynamic minus comparator for CRPS and NLL. Relative CRPS change is 100 times the difference divided by the comparator. Report per-client contributions divided by four, equal-client macro, and sensitivity excluding MT_131.",
+  "groups": "By client: Ridge weight above, below or equal to 0.5, maximum expert weight at least 0.99 versus below. MT_131: zero versus positive last completed hour, six consecutive zero inputs, and retrospective restart after zero with positive target. Groups overlap. No model changes.",
+  "figures": "First complete midnight-start 168-hour week. Trailing 168 calendar hours (t-168h,t] with partial warm-up counts and no gap compression.",
+  "checks": "Reconcile stored Phase 3.4 scores and independent GaussianPair calculations at 1e-10 absolute and relative tolerance. Verify all component and mixture moments, quantile CDFs and coverage.",
+  "scope": "Previously inspected development evidence. No refitting, reselection or later-partition access."
+}

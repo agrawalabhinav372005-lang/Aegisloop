@@ -1,0 +1,23 @@
+reference: mlp-training-20261217T191116Z-2c2d12c237b14d76acf1f4c0728572b4
+ridge: ridge-training-20261217T164854Z-6ea5e48bde434b2483065ea0d2fa5686
+ridge_frozen: ridge-calibration-20261217T183910Z-6430bfe2f2534fda86aa368f6e06e0fa
+base: configs/mlp_initial.yaml
+candidates:
+  MT_131:
+    F1: {sigma_floor_normalized: 0.05}
+    F2: {sigma_floor_normalized: 0.10}
+  MT_161:
+    R1: {weight_decay: 0.01}
+    R2: {weight_decay: 0.10}
+    C1: {hidden_dims: [32, 16]}
+protocol:
+  objective: Gaussian NLL on expert_fit, checkpoint at earliest minimum expert_validation normalized CRPS.
+  hypotheses:
+    - A larger floor may reduce extreme log losses on restarts at the cost of wider zero-demand intervals.
+    - Higher decay or lower capacity may stabilize MT_161 validation error at the cost of flexibility.
+  MT_131: Require finite outputs, NLL <= 0.75 times original, leaving-zero 90% coverage gain >= 0.10 absolute and CRPS <= 1.05 times original. Rank eligible by CRPS then candidate ID. Stop if neither qualifies.
+  MT_161: Rank valid candidates including original by CRPS then candidate ID. Prefer fewer parameters within 1% of best CRPS if NLL and RMSE do not exceed the best. Break remaining ties by CRPS then ID.
+  validity: Finite training histories and checkpoint predictions with strictly positive scales.
+  variability: Population SD and mean absolute consecutive change of validation RMSE across epochs. Also report final ten epochs separately.
+  groups: Target-defined groups are diagnostic only. Transition coverage uses central 90% intervals in kW.
+  fixed: Retain MT_313 and MT_306. No subsequent search or seed selection.

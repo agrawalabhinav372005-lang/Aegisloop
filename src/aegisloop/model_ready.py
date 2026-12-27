@@ -3,6 +3,7 @@
 import json
 import platform
 import tempfile
+import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import numpy as np
 
 from aegisloop.config import Config
 from aegisloop.data import PAYLOAD_LIMIT, fingerprint
+from aegisloop.npz_rows import read_rows
 from aegisloop.run_logging import create_run_dir, run_logger
 from aegisloop.windows import STEP, Series, read_development
 
@@ -101,14 +103,27 @@ def _validate(arrays: dict[str, np.ndarray]) -> None:
 
 
 def load_partition(directory: Path, client: str, partition: str) -> dict[str, np.ndarray]:
-    """Verify the client archive and return chronological arrays for one development split."""
+    """Load an expert partition. Gate development requires the restricted reader."""
+    if partition not in ("expert_fit", "expert_validation", "expert_calibration"):
+        raise KeyError(partition)
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    return _load_slice(directory, manifest, client, partition, manifest["clients"][client]["slices"][partition])
+
+
+def _load_slice(directory: Path, manifest: dict, client: str, partition: str,
+                bounds: list[int]) -> dict[str, np.ndarray]:
+    """Read a verified slice within a declared calendar block."""
     info = manifest["clients"][client]
-    start, stop = info["slices"][partition]
+    start, stop = bounds
+    first, last = info["slices"][partition]
+    if not first <= start < stop <= last:
+        raise ValueError("Slice outside partition")
     archive = directory / info["artifact"]["path"]
     _checked(archive, info["artifact"])
-    with np.load(archive, allow_pickle=False) as data:
-        arrays = {key: data[key][start:stop].copy() for key in data.files}
+    with zipfile.ZipFile(archive) as data:
+        arrays = {key: read_rows(data, key, start, stop).copy() for key in
+                  ("X_raw", "X_normalized", "y_raw", "y_normalized", "gate_features",
+                   "forecast_origins", "target_timestamps")}
     _validate(arrays)
     block = next(b for b in manifest["development_blocks"] if b["name"] == partition)
     targets = arrays["target_timestamps"]
@@ -180,7 +195,7 @@ def run_model_ready(config: Config, windows_dir: Path) -> Path:
         manifest = json.loads((stage / "manifest.json").read_text(encoding="utf-8"))
         for client, info in manifest["clients"].items():
             for partition in info["slices"]:
-                load_partition(stage, client, partition)
+                _load_slice(stage, manifest, client, partition, info["slices"][partition])
         result = directory / "results"
         stage.rename(result)
         logger.info("model_ready_verified", extra={"details": {"directory": str(result)}})

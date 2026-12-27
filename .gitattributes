@@ -1,0 +1,14 @@
+# SHA-256 checks cover exact source and protocol bytes.
+*.py text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.csv -text whitespace=cr-at-eol
+*.png binary
+
+# These frozen modules retain their original CRLF bytes.
+src/aegisloop/baselines.py -text whitespace=cr-at-eol
+src/aegisloop/gaussian.py -text whitespace=cr-at-eol
+src/aegisloop/metrics.py -text whitespace=cr-at-eol
+src/aegisloop/model_ready.py -text whitespace=cr-at-eol
+src/aegisloop/ridge_calibration.py -text whitespace=cr-at-eol

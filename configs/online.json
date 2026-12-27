@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "history_window": 32,
+  "decision_cadence": 24,
+  "update_steps": 3,
+  "objective": "exact_mixture_crps",
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "max_attempts": 4,
+  "max_steps": 12,
+  "device": "cpu",
+  "threads": 1,
+  "deterministic": true
+}

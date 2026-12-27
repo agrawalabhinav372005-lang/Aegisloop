@@ -12,7 +12,7 @@ PRIME is the forecasting subsystem. AegisLoop is the closed loop that issues for
 - Each expert produces a Gaussian mean and a positive scale. The gate uses compact causal regime features and softmax weights to produce a Gaussian mixture.
 - Forecast intervals come from the mixture CDF. Exact Gaussian-mixture CRPS is the primary score. Secondary measures include MAE, RMSE, NLL, coverage, width, update cost, and harmful-update rates.
 
-## Controller actions
+## Controller research plan
 
 | Action | Behavior |
 | --- | --- |
@@ -22,4 +22,4 @@ PRIME is the forecasting subsystem. AegisLoop is the closed loop that issues for
 
 Both experts stay frozen during online evaluation. The default adaptation history is 32 completed observations, update work is three optimization steps, decisions occur every 24 completed observations, and a decision's counterfactual horizon is the next 24 observations. These settings are independently configurable.
 
-[Evaluation protocol](EVALUATION_PROTOCOL.md) defines chronology and comparisons. [Architecture](ARCHITECTURE.md) describes the Phase 1 package and CLI. [Progress](PROGRESS.md) records what has been verified.
+The current experiments cover fixed forecasts, the frozen dynamic gate, A0 replay and synthetic A1 updates. A2 and the learned policy remain research goals. [Evaluation protocol](EVALUATION_PROTOCOL.md) · [Architecture](ARCHITECTURE.md) · [Results](RESULTS.md)

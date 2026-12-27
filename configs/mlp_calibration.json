@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "selection_run": "mlp-seeds-20261217T195736Z-4d55824375724e9e8fb19ffa6ac02085",
+  "selection_sha256": "717c694f6e23b42f3ee38d14d658c598d8848847e1ac0d0fe38a271e00a31ad6",
+  "ridge_run": "ridge-calibration-20261217T183509Z-9598f72050114d5eb354c55ea72e5e5f",
+  "naive_run": "baseline-calibration-20261217T160337Z-ff3848d2a450422cb512157272d5b7ee",
+  "partition": "expert_calibration",
+  "slice": [14635, 17192],
+  "count": 2557,
+  "selected_epochs": {"MT_313":18,"MT_306":36,"MT_161":30,"MT_131":26},
+  "lower_bounds": {"MT_313":0.1,"MT_306":0.1,"MT_161":0.1,"MT_131":1.0},
+  "inference": "Seed-7 CPU checkpoint, eval, inference_mode, one intra-op thread, gradients disabled. Persist all four original distributions and times before opening targets.",
+  "objective": "Minimize mean Gaussian NLL holding every mean fixed. Calculate float64 RMS of (actual_z - mean_z) / original_sd_z; select max(RMS, client lower bound). No upper bound.",
+  "review": "Flag unconstrained or selected multipliers outside [0.5, 2] for review without changing selection.",
+  "degenerate": "At zero RMS the positive unconstrained optimum does not exist. Record zero as the boundary limit, skip its undefined Gaussian scores, and deploy the predefined positive lower bound.",
+  "diagnostics": "Sample-weighted original, unconstrained and selected distributions. Central inclusive 50/80/90 percent intervals, lower and upper misses, normalized and physical scores, 10 equal PIT bins, SD and standardized residual quantiles. Fit-period comparisons here are in-sample calibration diagnostics.",
+  "conditional": "MT_131: zero, positive and restart (last history zero and positive target) are realized-outcome groups; last six histories zero is causal. MT_161: quarters of the manifest calibration time interval with left-inclusive edges. Groups do not enter fitting.",
+  "week": "First complete contiguous midnight-start calibration week, determined solely by timestamps.",
+  "comparison": "Frozen persistence, seasonal naive and Ridge on identical target rows, origins and timestamps. Equal-client arithmetic means of normalized metrics. No reselection."
+}

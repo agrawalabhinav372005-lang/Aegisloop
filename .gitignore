@@ -40,3 +40,23 @@ secrets/
 
 .DS_Store
 Thumbs.db
+/review_bundles/
+
+# Local research records and publication checks
+/research_records/
+/publication/
+/docs/reports/
+/docs/DECISIONS.md
+/docs/EXPERIMENT_LOG.md
+/docs/LEARNING_NOTES.md
+/docs/PROGRESS.md
+/AGENTS.md
+
+*.zip
+*.npz
+*.npy
+*.parquet
+*.onnx
+*.sqlite*
+.idea/
+.python-version

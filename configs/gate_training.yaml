@@ -1,0 +1,24 @@
+# Phase 4.1B predeclaration for the next real training checkpoint.
+version: 1
+clients: [MT_313, MT_306, MT_161, MT_131]
+expert_order: [ridge, mlp]
+inner_training: [17192, 18859]
+inner_selection: [18859, 19573]
+development_validation: [19573, 20625]
+architectures: [linear, nonlinear]
+optimizer: Adam
+learning_rates: [0.001, 0.01]
+weight_decays: [0.0, 0.001]
+batch_size: 1667
+epochs: 100
+patience: 12
+min_delta: 0.00001
+seeds: [7, 21, 42]
+deployment_seed: 7
+threads: 1
+objective: mean normalized mixture CRPS
+secondary: mean normalized mixture NLL
+checkpoint: Earliest strict minimum inner-selection CRPS. Reset patience only on improvement greater than min_delta from the patience anchor.
+selection: Per client minimize mean selected inner-selection CRPS across all three seeds. Exact ties prefer linear, then lower learning rate, then lower weight decay. Require three finite completed runs. Deploy the selected configuration's seed 7 checkpoint without refitting.
+baseline: Fit the constant Ridge share on inner training only using exact normalized CRPS on the 0.01 grid from 0 to 1. Within 1e-12 of the minimum prefer proximity to 0.5 then the lower Ridge share.
+diagnostics: Record both weight distributions at initialization and restored checkpoint, mean entropy in nats, pre-step gradient norms and fraction of rows with maximum probability at least 0.99.
