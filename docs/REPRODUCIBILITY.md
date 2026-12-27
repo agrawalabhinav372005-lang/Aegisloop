@@ -1,8 +1,20 @@
 # Reproducing the results
 
-Run commands from the repository root in a Python 3.12 environment. [Installation and versions](DEPENDENCIES.md)
+## Installation
+
+Use Python 3.12 from the repository root. On Linux or macOS, create a virtual environment and install the package with its test dependencies.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activate.ps1` for the first two commands. [CPU PyTorch installation and reference versions](DEPENDENCIES.md)
 
 ## Public checks
+
+These commands run without the UCI dataset or saved checkpoints.
 
 ```bash
 python -m aegisloop smoke --config configs/smoke.yaml
@@ -16,7 +28,7 @@ The verification script checks the SHA-256 of ten published evidence files, reco
 
 The synthetic command runs both gates on three streams, checks deterministic continuation and writes a new `runs/synthetic-online-*/` directory. Compare its `forecasts.csv`, `decisions.csv` and `summary.csv` with the corresponding `synthetic_*.csv` files in [the results directory](results/). Timing and run IDs vary. Byte-level equality depends on the environment.
 
-Tests using the original model-ready data and MLP checkpoint inventory skip when those files are absent. The synthetic authorization, replay and optimization tests run locally. The public summaries support numerical checks of the reported aggregates. Independent reconstruction of the individual real forecasts requires the original local artifacts.
+Without the original datasets and checkpoints, pytest skips the 11 artifact-dependent cases. The synthetic authorization, replay and optimization tests still run. Reconstructing the real forecasts requires the local artifact archive.
 
 ## Prepare the UCI data
 

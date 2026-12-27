@@ -1,89 +1,64 @@
 # AegisLoop
 
-**Probabilistic electricity demand forecasting under changing conditions**
+I use AegisLoop to study when a forecaster should adapt to changing electricity demand. After an hour of zero demand, a client might stay idle or restart abruptly. How much uncertainty should the forecast allow, and when do recent errors justify an update?
 
-AegisLoop forecasts the next hour of electricity demand from the previous 48 hours. It combines two forecasts of uncertainty, one from a linear model and one from a neural network. I use it to study when changing the combination helps and when an update makes the next forecast worse.
+AegisLoop predicts a distribution for the next hour from the previous 48 hours. On **4,208 development-validation forecasts**, a fixed mixture fitted separately for each client achieved the lowest mean normalized CRPS (**0.15297**). A gate that changed the weights hourly scored **0.15461**.
 
-The strongest result so far is a **fixed mixture fitted separately for each client**. Its normalized CRPS was **0.15297**, compared with **0.15461** for a learned gate that changed the weights every hour. Both forecasts were evaluated on the same 4,208 development-validation targets.
+[Installation, execution and experiment reproduction](docs/REPRODUCIBILITY.md)
 
-## Motivation
+## Forecasting approach
 
-An hour of zero demand can signal a quiet period or precede a sudden restart. A point estimate alone gives little information about that risk. I wanted to compare full predictive distributions and test whether recent forecast errors justify changing a model. The longer-term question is whether a controller can decide when to update under a fixed computational budget.
+Each client has two Gaussian forecasting models. Ridge regression predicts demand from 48 lags and uses a constant residual scale. A multilayer perceptron (MLP) predicts both the mean and a history-dependent standard deviation. I calibrate their scales on a separate period.
 
-## How the forecast works
+The mixture uses either fixed weights or a gate that computes weights from seven features of recent demand, including trend, variability and autocorrelation. Prediction intervals come from the mixture’s cumulative distribution.
 
 ```mermaid
 flowchart LR
-    H["48 completed hours"] --> R["Ridge + calibrated SD"]
-    H --> M["MLP + calibrated SD"]
-    H --> F["7 causal features"]
-    F --> G["Softmax gate"]
+    H["48 completed hours"] --> R["Ridge forecast"]
+    H --> M["MLP forecast"]
+    H --> F["7 causal features"] --> G["Softmax gate"]
     C["Fixed client weights"] --> P["Gaussian mixture"]
     G --> P
     R --> P
     M --> P
-    P --> I["Save forecast"]
-    I --> O["Release target"]
-    O --> S["Score issued forecast"]
-    S --> B["Completed history"]
+    P --> I["Save forecast"] --> O["Observe demand"]
+    O --> S["Score saved forecast"] --> B["Completed history"]
     B --> A["Wait or update gate"]
     A -. next forecast .-> G
 ```
 
-Each client has its own pair of experts. Ridge uses a regularized linear combination of the 48 lags and a constant residual scale. The multilayer perceptron (MLP) predicts a mean and a history-dependent standard deviation. A separate calibration period sets the Ridge scale and the MLP scale multiplier.
+The replay scores the saved forecast before any update. Waiting (A0) preserves the model. Gate adaptation (A1) updates only the gate parameters, starting with the next forecast. I tested A1 on synthetic streams. [Architecture](docs/ARCHITECTURE.md) · [Mathematics](docs/MATHEMATICS.md)
 
-The static ensemble uses one Ridge weight per client. The dynamic gate uses seven features describing level, variability, trend, autocorrelation and recent changes. Both approaches combine the two Gaussian distributions directly. Prediction intervals use quantiles of the mixture CDF.
+## Data
 
-The replay saves each forecast before releasing its observation. It scores that original distribution and then adds the completed example to history. **A0** leaves the model unchanged. **A1** can update only the gate and has been evaluated on synthetic streams. [Architecture](docs/ARCHITECTURE.md) · [Mathematics](docs/MATHEMATICS.md)
+The UCI dataset contains quarter-hour power readings for 370 clients. I averaged four valid readings into hourly demand in kW, masked clock changes and kept gaps in the time grid. Each client’s scaler uses unique training hours.
 
-## Data and preprocessing
-
-The UCI ElectricityLoadDiagrams20112014 dataset contains quarter-hour power readings for 370 clients. I average four valid readings into hourly kW, mask clock-change periods and keep gaps on the original time grid. A window requires 48 consecutive valid inputs and a valid target. Each client's scaler uses unique training hours so overlapping windows do not give some hours extra weight.
-
-I selected four clients using only the expert fitting period. MT_313, MT_306 and MT_161 represent strong, moderate and weak daily seasonality. MT_131 represents intermittent demand. Its post-activation zero fraction was 46.1% during fitting. [Data and selection rules](docs/DATA_SOURCES.md)
+I selected four clients using their training data. MT_313, MT_306 and MT_161 represent strong, moderate and weak daily seasonality. MT_131 represents intermittent demand, with zero consumption in 46.1% of its post-activation fitting hours. [Selection and preprocessing](docs/DATA_SOURCES.md)
 
 ## Results
 
-The continuous ranked probability score (CRPS) measures how well a predictive distribution fits the observed value. Lower is better. I normalized demand using each client's training scale and averaged the four client scores equally.
+The continuous ranked probability score (CRPS) measures how well a forecast distribution fits the observation. Lower is better. I standardized demand using each client’s training mean and standard deviation, then averaged the four client scores equally.
 
-![Development-validation CRPS for eight methods. The fitted constant mixture scored 0.15297, the frozen gate 0.15461, Ridge 0.16050 and calibrated MLP 0.23011.](docs/figures/development_crps.png)
+![Mean normalized CRPS for eight methods. The fitted constant scored 0.15297, the frozen gate 0.15461, Ridge 0.16050 and calibrated MLP 0.23011.](docs/figures/development_crps.png)
 
-The gate improved on the constant fitted to the same 1,667 training examples. The strongest constant used 2,381 examples, including the gate's selection period. This difference in fitting exposure matters. The gate's gain over the smaller constant came from MT_131. On MT_161, Ridge alone performed better than either mixture.
+The gate beat the constant fitted to the same 1,667 training examples. MT_131 accounted for that gain. The strongest constant also used the 714 examples reserved for gate selection. On MT_161, Ridge alone beat both mixtures.
 
-The real A0 replay reproduced all 4,208 forecasts. In the separate synthetic experiment, A1 lowered its historical objective in 21 of 24 updates but **increased subsequent forecast CRPS in all six comparisons**. The two gates had learned from the previous regime just before the synthetic shifts.
+The A0 replay reproduced all 4,208 forecasts. In synthetic experiments, A1 lowered CRPS on the history used for training in 21 of 24 updates, yet **subsequent forecasts scored worse than A0 in all six comparisons**.
 
-![A1 minus A0 CRPS for linear and nonlinear gates on stable demand and two regime shifts. Every difference is positive.](docs/figures/synthetic_crps.png)
+![A1 minus A0 CRPS for two gate architectures on stable demand and two regime shifts. All six differences are positive.](docs/figures/synthetic_crps.png)
 
-[Per-client results and interpretation](docs/RESULTS.md) · [MT_131 forecast intervals and weights](docs/figures/MT_131_evaluation.png) · [Evaluation protocol](docs/EVALUATION_PROTOCOL.md)
-
-## Run locally
-
-Use Python 3.12 from the repository root. The commands below work without the dataset or saved checkpoints. For a CPU-specific PyTorch wheel, see the [installation notes](docs/DEPENDENCIES.md).
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m aegisloop smoke --config configs/smoke.yaml
-python scripts/verify_results.py --figures runs/plots
-python -m aegisloop.online_experiment
-python -m pytest -q -rs
-```
-
-On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activate.ps1` for the first two lines.
-
-The verification script checks the published tables and redraws both figures. The synthetic experiment creates a new run under `runs/`. Tests that require the private research artifacts report skips in a clean checkout. The [reproduction guide](docs/REPRODUCIBILITY.md) covers data preparation, model commands and the exact artifact requirements for real replay.
+[Per-client results](docs/RESULTS.md) · [MT_131 forecast intervals and weights](docs/figures/MT_131_evaluation.png) · [Evaluation protocol](docs/EVALUATION_PROTOCOL.md)
 
 ## Limitations and future work
 
-The development period has already been inspected. Four selected clients and a single chronological comparison provide limited evidence about generalization. The experts often make errors in the same direction. On MT_131, the gate's nominal 90% interval covered only 19 of 44 restarts.
+The results cover four clients and one development period. The gate’s nominal 90% interval covered only 19 of 44 restarts on MT_131. Final testing remains reserved.
 
-The next step is to verify live feature and expert-output parity before evaluating real gate updates. Spread recalibration and a learned controller remain future work. Controller training, policy validation and final testing are reserved for later experiments.
+Before testing adaptation on real demand, I need to verify that live features and expert forecasts match the saved inputs. I then plan to compare policies that wait, update the gate or recalibrate uncertainty under equal budgets. Whether a learned controller improves those decisions remains open.
 
-## References and attribution
+## Attribution
 
-- Artur Trindade (2015). *ElectricityLoadDiagrams20112014*. UCI Machine Learning Repository. The project aggregates the original readings into hourly demand and derives features and scores. [Dataset and DOI](https://doi.org/10.24432/C58C86) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Gneiting and Raftery (2007). *Strictly Proper Scoring Rules, Prediction, and Estimation*. [DOI](https://doi.org/10.1198/016214506000001437)
-- Grimit et al. (2006). *The continuous ranked probability score for circular variables and its application to mesoscale forecast ensemble verification*. [DOI](https://doi.org/10.1256/qj.05.235)
+Data from Artur Trindade (2015), *ElectricityLoadDiagrams20112014*, UCI Machine Learning Repository. [Dataset](https://doi.org/10.24432/C58C86) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-**AI assistance.** I used OpenAI Codex to help implement and test the software, run experiments and draft documentation. The reported numbers come from saved experiment outputs.
+Scoring methods follow Gneiting and Raftery (2007) and Grimit et al. (2006). [Proper scoring rules](https://doi.org/10.1198/016214506000001437) · [Gaussian mixture CRPS](https://doi.org/10.1256/qj.05.235)
+
+I used AI assistance for implementation, testing, running experiments and drafting documentation.
