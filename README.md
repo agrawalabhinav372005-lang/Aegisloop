@@ -61,4 +61,4 @@ Data from Artur Trindade (2015), *ElectricityLoadDiagrams20112014*, UCI Machine 
 
 Scoring methods follow Gneiting and Raftery (2007) and Grimit et al. (2006). [Proper scoring rules](https://doi.org/10.1198/016214506000001437) · [Gaussian mixture CRPS](https://doi.org/10.1256/qj.05.235)
 
-I used AI assistance for implementation, testing, running experiments and drafting documentation.
+
